@@ -1,6 +1,6 @@
-import{useEffect, useState} from "react";
-import {Link, useParams} from "react-router-dom";
-import {getProductById} from "../services/productService";
+﻿import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { getProductById } from "../services/productService";
 
 function ProductDetail() {
   const { id } = useParams();
@@ -9,43 +9,27 @@ function ProductDetail() {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    let active = true;
     async function loadProduct() {
-      try {
-        const data = await getProductById(id);
-        setProduct(data);
-      } catch (error) {
-        setError(error.message);
-      } finally {
-        setLoading(false);
-      }
+      setLoading(true); setError("");
+      try { const data = await getProductById(id); if (active) setProduct(data); }
+      catch (err) { if (active) setError(err.message || "No encontramos este producto."); }
+      finally { if (active) setLoading(false); }
     }
-
     loadProduct();
+    return () => { active = false; };
   }, [id]);
 
-  if (loading) {
-    return <p>Cargando detalles del producto...</p>;
-  }
-
-  if (error) {
-    return <p>Error: {error}</p>;
-  }
-
-  if (!product) {
-    return <p>Producto no encontrado</p>;
-  }
+  if (loading) return <p className="detail-loading">Cargando información del producto…</p>;
+  if (error) return <p className="error" role="alert">{error}</p>;
+  if (!product) return <p className="error">Producto no encontrado.</p>;
 
   return (
     <section className="product-detail">
-      <Link to="/products">Regresar</Link>
-      <h1>{product.title}</h1>
-      <img src={product.thumbnail} alt={product.title} />
-      <p>{product.description}</p>
-      <p><strong>Categoría:</strong> {product.category}</p>
-      <p><strong>Precio:</strong> ${product.price}</p>
-      <p><strong>Stock:</strong> {product.stock}</p>
-      <p><strong>Rating:</strong> {product.rating}</p>
+      <Link to="/products">← Volver al catálogo</Link>
+      <div className="detail-layout"><img src={product.thumbnail} alt={product.title} /><div className="detail-copy"><span className="eyebrow">DETALLE DEL PRODUCTO</span><h1>{product.title}</h1><span className="detail-category">{product.category}</span><p>{product.description}</p><strong className="detail-price">${Number(product.price).toFixed(2)}</strong><div className="detail-meta"><span>★ {Number(product.rating || 0).toFixed(1)} valoración</span><span>{product.stock ?? "—"} disponibles</span></div></div></div>
     </section>
   );
 }
+
 export default ProductDetail;
